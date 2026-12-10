@@ -1,0 +1,1476 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inkbird Air Quality Analytics — IAQM-129-W</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <!-- Google Fonts: IBM Plex Sans Thai & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"IBM Plex Sans Thai"', '"Inter"', 'sans-serif'],
+            mono: ['"Inter"', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+    .card-surface {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 1rem;
+      box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.04), 0 1px 2px -1px rgba(15, 23, 42, 0.03);
+    }
+    .preset-btn.active {
+      background-color: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+    }
+    /* Custom scrollbar for table */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm">
+          <!-- Air Wave SVG Icon -->
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900">Inkbird Air Quality Analytics</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600">IAQM-129-W</span>
+          </div>
+          <div class="flex items-center gap-2 text-xs text-slate-500 mt-0.5">
+            <span id="syncStatusDot" class="inline-block w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="syncStatusText">กำลังเชื่อมต่อ Google Sheets...</span>
+            <span id="lastUpdatedBadge" class="text-slate-400"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Controls -->
+      <div class="flex items-center gap-2">
+        <button id="btnOpenImport" type="button" class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-medium transition flex items-center gap-1.5">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span>ตั้งค่า / นำเข้าข้อมูล</span>
+        </button>
+
+        <button id="btnSyncNow" type="button" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-medium transition flex items-center gap-1.5 shadow-sm">
+          <svg id="syncSpinner" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>ซิงก์ข้อมูลล่าสุด</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Notice Banner if Sheet is not publicly shared yet -->
+    <div id="corsNoticeBanner" class="hidden rounded-2xl bg-amber-50 border border-amber-200 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <div class="flex items-start gap-3">
+        <div class="p-2 rounded-xl bg-amber-100 text-amber-700 shrink-0 mt-0.5">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <div class="text-xs sm:text-sm text-amber-900">
+          <p class="font-semibold">กำลังแสดงข้อมูลชุดตั้งต้นจากชีตของคุณ (8 รายการล่าสุด)</p>
+          <p class="text-amber-800 mt-0.5">
+            หากต้องการให้เว็บดึงข้อมูลใหม่จาก Google Sheets แบบอัตโนมัติทุกครั้งที่กดซิงก์ ให้เปิดไฟล์ Google Sheets แล้วกดปุ่ม <strong>Share (แชร์) &gt; Anyone with the link (ทุกคนที่มีลิงก์ - Viewer)</strong> จากนั้นกด <strong>ซิงก์ข้อมูลล่าสุด</strong> ด้านบนครับ
+          </p>
+        </div>
+      </div>
+      <button id="btnDismissNotice" type="button" class="text-xs font-medium text-amber-800 hover:text-amber-950 px-3 py-1.5 rounded-lg bg-amber-100/80 shrink-0">
+        รับทราบ
+      </button>
+    </div>
+
+    <!-- Date & Time Range Filter Panel -->
+    <section class="card-surface p-4 sm:p-5 space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm font-semibold text-slate-900 flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+            เลือกช่วงวันและเวลาที่ต้องการวิเคราะห์
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">กรองข้อมูลตามช่วงวันที่ หรือเจาะจงเฉพาะช่วงเวลาของวัน (เช่น ช่วงเวลานอน 22:00 – 07:00 น.)</p>
+        </div>
+
+        <!-- Quick Presets -->
+        <div class="flex flex-wrap items-center gap-1.5" id="presetContainer">
+          <button type="button" data-preset="all" class="preset-btn active px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 transition">
+            ทั้งหมด (All)
+          </button>
+          <button type="button" data-preset="today" class="preset-btn px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 transition">
+            วันนี้
+          </button>
+          <button type="button" data-preset="sleep" class="preset-btn px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 transition">
+            🌙 ช่วงนอน (22:00–07:00)
+          </button>
+          <button type="button" data-preset="daytime" class="preset-btn px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 transition">
+            ☀️ ช่วงกลางวัน (07:00–22:00)
+          </button>
+          <button type="button" data-preset="last24h" class="preset-btn px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 transition">
+            24 ชม. ล่าสุด
+          </button>
+        </div>
+      </div>
+
+      <!-- Granular Date & Time Inputs -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-2 border-t border-slate-100">
+        <div>
+          <label for="startDate" class="block text-xs font-medium text-slate-600 mb-1">วันที่เริ่มต้น</label>
+          <input type="date" id="startDate" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="endDate" class="block text-xs font-medium text-slate-600 mb-1">วันที่สิ้นสุด</label>
+          <input type="date" id="endDate" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="startTime" class="block text-xs font-medium text-slate-600 mb-1">ตั้งแต่เวลา (ของแต่ละวัน)</label>
+          <input type="time" id="startTime" value="00:00" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="endTime" class="block text-xs font-medium text-slate-600 mb-1">ถึงเวลา (ของแต่ละวัน)</label>
+          <input type="time" id="endTime" value="23:59" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+        </div>
+        <div class="flex flex-col justify-between">
+          <label class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer mt-1 sm:mt-0">
+            <input type="checkbox" id="autoCleanToggle" checked class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+            <span>ปรับแก้ค่าช่วงทดสอบอัตโนมัติ</span>
+          </label>
+          <div class="flex items-center gap-2 mt-2">
+            <button id="btnApplyFilter" type="button" class="flex-1 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium transition">
+              กรองข้อมูล
+            </button>
+            <button id="btnResetFilter" type="button" class="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs sm:text-sm font-medium transition">
+              ล้างค่า
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Filter Summary Pill -->
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 bg-slate-50 px-3.5 py-2 rounded-xl">
+        <span id="filterSummaryText">กำลังแสดงข้อมูลทั้งหมด 8 จุดวัด</span>
+        <span id="timeSpanText" class="font-medium text-slate-700"></span>
+      </div>
+    </section>
+
+    <!-- 6 KPI Summary Cards -->
+    <section class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5" id="kpiGrid">
+      <!-- CO2 Card -->
+      <div class="card-surface p-4 flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-xs font-semibold text-slate-500">CO₂ (คาร์บอนไดออกไซด์)</span>
+          <span id="badge-co2" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700">ดีมาก</span>
+        </div>
+        <div class="my-2.5">
+          <div class="flex items-baseline gap-1">
+            <span id="val-co2" class="text-2xl font-bold text-slate-900 font-mono">--</span>
+            <span class="text-xs text-slate-500">ppm</span>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-0.5">ค่าเฉลี่ยช่วงที่เลือก</p>
+        </div>
+        <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+          <span>ต่ำสุด: <strong id="min-co2" class="text-slate-700">--</strong></span>
+          <span>สูงสุด: <strong id="max-co2" class="text-slate-700">--</strong></span>
+        </div>
+      </div>
+
+      <!-- PM2.5 Card -->
+      <div class="card-surface p-4 flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-xs font-semibold text-slate-500">PM2.5 (ฝุ่นละออง)</span>
+          <span id="badge-pm25" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700">ปานกลาง</span>
+        </div>
+        <div class="my-2.5">
+          <div class="flex items-baseline gap-1">
+            <span id="val-pm25" class="text-2xl font-bold text-slate-900 font-mono">--</span>
+            <span class="text-xs text-slate-500">µg/m³</span>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-0.5">ค่าเฉลี่ยช่วงที่เลือก</p>
+        </div>
+        <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+          <span>ต่ำสุด: <strong id="min-pm25" class="text-slate-700">--</strong></span>
+          <span>สูงสุด: <strong id="max-pm25" class="text-slate-700">--</strong></span>
+        </div>
+      </div>
+
+      <!-- AQI Card -->
+      <div class="card-surface p-4 flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-xs font-semibold text-slate-500">AQI (ดัชนีอากาศ)</span>
+          <span id="badge-aqi" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700">ดี</span>
+        </div>
+        <div class="my-2.5">
+          <div class="flex items-baseline gap-1">
+            <span id="val-aqi" class="text-2xl font-bold text-slate-900 font-mono">--</span>
+            <span class="text-xs text-slate-500">US AQI</span>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-0.5">ค่าเฉลี่ยช่วงที่เลือก</p>
+        </div>
+        <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+          <span>ต่ำสุด: <strong id="min-aqi" class="text-slate-700">--</strong></span>
+          <span>สูงสุด: <strong id="max-aqi" class="text-slate-700">--</strong></span>
+        </div>
+      </div>
+
+      <!-- TVOC Card -->
+      <div class="card-surface p-4 flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-xs font-semibold text-slate-500">TVOC (สารระเหย)</span>
+          <span id="badge-tvoc" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700">ปลอดภัย</span>
+        </div>
+        <div class="my-2.5">
+          <div class="flex items-baseline gap-1">
+            <span id="val-tvoc" class="text-2xl font-bold text-slate-900 font-mono">--</span>
+            <span class="text-xs text-slate-500">mg/m³</span>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-0.5">ค่าเฉลี่ยช่วงที่เลือก</p>
+        </div>
+        <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+          <span>ต่ำสุด: <strong id="min-tvoc" class="text-slate-700">--</strong></span>
+          <span>สูงสุด: <strong id="max-tvoc" class="text-slate-700">--</strong></span>
+        </div>
+      </div>
+
+      <!-- Temperature Card -->
+      <div class="card-surface p-4 flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-xs font-semibold text-slate-500">อุณหภูมิ (Temp)</span>
+          <span id="badge-temp" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700">สบาย</span>
+        </div>
+        <div class="my-2.5">
+          <div class="flex items-baseline gap-1">
+            <span id="val-temp" class="text-2xl font-bold text-slate-900 font-mono">--</span>
+            <span class="text-xs text-slate-500">°C</span>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-0.5">ค่าเฉลี่ยช่วงที่เลือก</p>
+        </div>
+        <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+          <span>ต่ำสุด: <strong id="min-temp" class="text-slate-700">--</strong></span>
+          <span>สูงสุด: <strong id="max-temp" class="text-slate-700">--</strong></span>
+        </div>
+      </div>
+
+      <!-- Humidity Card -->
+      <div class="card-surface p-4 flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-xs font-semibold text-slate-500">ความชื้น (Humidity)</span>
+          <span id="badge-hum" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700">เหมาะสม</span>
+        </div>
+        <div class="my-2.5">
+          <div class="flex items-baseline gap-1">
+            <span id="val-hum" class="text-2xl font-bold text-slate-900 font-mono">--</span>
+            <span class="text-xs text-slate-500">%</span>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-0.5">ค่าเฉลี่ยช่วงที่เลือก</p>
+        </div>
+        <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+          <span>ต่ำสุด: <strong id="min-hum" class="text-slate-700">--</strong></span>
+          <span>สูงสุด: <strong id="max-hum" class="text-slate-700">--</strong></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Intelligent Analysis & Recommendations Section -->
+    <section class="card-surface p-5 sm:p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-base font-bold text-slate-900">สรุปการวิเคราะห์คุณภาพอากาศและคำแนะนำ</h2>
+            <p class="text-xs text-slate-500">ประมวลผลอัตโนมัติจากค่าเฉลี่ย ค่าสูงสุด และแนวโน้มการเปลี่ยนแปลงในช่วงวันและเวลาที่เลือก</p>
+          </div>
+        </div>
+        <div id="overallScorePill" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 self-start sm:self-auto">
+          คุณภาพอากาศโดยรวม: ดี
+        </div>
+      </div>
+
+      <!-- Dynamic Recommendations Grid -->
+      <div id="recommendationsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- Charts Section -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Chart 1: CO2 & PM2.5 / AQI Trend -->
+      <div class="card-surface p-4 sm:p-5 flex flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">แนวโน้ม CO₂ (ppm) และ ฝุ่น PM2.5 / AQI</h3>
+            <p class="text-xs text-slate-500">เปรียบเทียบการสะสมก๊าซ CO₂ (แกนซ้าย) กับระดับฝุ่น PM2.5 และ AQI (แกนขวา)</p>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] text-slate-500">
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-indigo-600 inline-block"></span> CO₂</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span> PM2.5</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> AQI</span>
+          </div>
+        </div>
+        <div class="relative w-full h-72 sm:h-80">
+          <canvas id="primaryTrendChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Chart 2: TVOC, Temperature & Humidity -->
+      <div class="card-surface p-4 sm:p-5 flex flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">สารระเหย TVOC, อุณหภูมิ (°C) และความชื้น (%)</h3>
+            <p class="text-xs text-slate-500">ติดตามความสบายในการพักผ่อน (แกนซ้าย: °C / %) และสารอินทรีย์ระเหย (แกนขวา: mg/m³)</p>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] text-slate-500">
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> Temp</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-sky-500 inline-block"></span> Humidity</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-purple-600 inline-block"></span> TVOC</span>
+          </div>
+        </div>
+        <div class="relative w-full h-72 sm:h-80">
+          <canvas id="comfortTrendChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Hourly Average Profile Chart -->
+    <section class="card-surface p-4 sm:p-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">ค่าเฉลี่ยรายชั่วโมงของวัน (Hourly Profile 00:00 – 23:00 น.)</h3>
+          <p class="text-xs text-slate-500">ช่วยระบุช่วงเวลาที่ CO₂ หรือ PM2.5 มักพุ่งสูงเป็นประจำในแต่ละวัน (เช่น ช่วงปิดห้องเปิดแอร์นอน)</p>
+        </div>
+      </div>
+      <div class="relative w-full h-64 sm:h-72">
+        <canvas id="hourlyProfileChart"></canvas>
+      </div>
+    </section>
+
+    <!-- Collapsible Raw Data Table -->
+    <section class="card-surface overflow-hidden">
+      <div class="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100">
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">ตารางข้อมูลในช่วงที่เลือก (<span id="tableRowCount">0</span> รายการ)</h3>
+          <p class="text-xs text-slate-500">เรียงลำดับจากรายการล่าสุดไปเก่าสุด</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnExportFilteredCsv" type="button" class="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-700 transition flex items-center gap-1.5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            ส่งออก CSV ช่วงที่เลือก
+          </button>
+          <button id="btnToggleTable" type="button" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-700 transition">
+            ซ่อนตาราง
+          </button>
+        </div>
+      </div>
+
+      <div id="tableWrapper" class="overflow-x-auto max-h-96">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead class="bg-slate-50 sticky top-0 text-slate-600 font-semibold border-b border-slate-200">
+            <tr>
+              <th class="py-3 px-4 whitespace-nowrap">วัน-เวลา (Timestamp)</th>
+              <th class="py-3 px-4 whitespace-nowrap text-right">CO₂ (ppm)</th>
+              <th class="py-3 px-4 whitespace-nowrap text-right">PM2.5 (µg/m³)</th>
+              <th class="py-3 px-4 whitespace-nowrap text-right">AQI</th>
+              <th class="py-3 px-4 whitespace-nowrap text-right">TVOC (mg/m³)</th>
+              <th class="py-3 px-4 whitespace-nowrap text-right">อุณหภูมิ (°C)</th>
+              <th class="py-3 px-4 whitespace-nowrap text-right">ความชื้น (%)</th>
+            </tr>
+          </thead>
+          <tbody id="dataTableBody" class="divide-y divide-slate-100 text-slate-700">
+            <!-- Populated by JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Settings & Manual Import Modal -->
+  <div id="importModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-900">ตั้งค่าการเชื่อมต่อ Google Sheets &amp; นำเข้าข้อมูล</h3>
+        <button id="btnCloseModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs sm:text-sm">
+        <div>
+          <label for="sheetUrlInput" class="block font-medium text-slate-700 mb-1">ลิงก์ Google Sheets ของคุณ</label>
+          <input type="text" id="sheetUrlInput" value="https://docs.google.com/spreadsheets/d/1qv35upCIvsROy7oBjZp5_8U2zPg0IEC7jp7mdFKZWkw/edit?usp=sharing" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-700 focus:outline-none focus:border-emerald-500" />
+          <p class="text-[11px] text-slate-500 mt-1">
+            * ต้องตั้งค่าแชร์ไฟล์ใน Google Sheets เป็น <strong>Anyone with the link (Viewer)</strong> เพื่อให้เบราว์เซอร์ดึงข้อมูลสดได้โดยตรง
+          </p>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100">
+          <label class="block font-medium text-slate-700 mb-1">หรือ อัปโหลดไฟล์ CSV / วางข้อมูลจากชีตโดยตรง</label>
+          <input type="file" id="csvFileInput" accept=".csv,.tsv,.txt" class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 mb-2" />
+          <textarea id="pasteCsvInput" rows="4" placeholder="หรือก๊อปปี้ข้อมูลจาก Google Sheets (Ctrl+A แล้ว Ctrl+C) มาวางในช่องนี้ได้เลย..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono text-slate-700 focus:outline-none focus:border-emerald-500"></textarea>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+        <button id="btnCancelModal" type="button" class="px-4 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-50">
+          ปิดหน้าต่าง
+        </button>
+        <button id="btnSaveAndSync" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium shadow-sm">
+          บันทึกและอัปเดตกราฟ
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Box (Replaces alert) -->
+  <div id="toastBox" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm flex items-center gap-2.5">
+    <span id="toastMessage"></span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. INITIAL DATA SNAPSHOT (Exact rows from user's Inkbird_Air_Log sheet)
+    // =========================================================================
+    const INITIAL_CSV_DATA = `Timestamp,CO2 (ppm),PM2.5 (µg/m³),AQI,TVOC (mg/m³),Temperature (°C),Humidity (%)
+12/10/2026 15:29:27,626,28,,0.05,2.6,52
+12/10/2026 15:44:02,659,29,,0.05,2.6,52
+12/10/2026 15:46:04,659,28,,0.05,2.6,51
+12/10/2026 15:58:26,668,30,,6,26,52
+12/10/2026 15:59:01,674,30,,8,26,52
+12/10/2026 15:59:55,674,30,,0.07,26,52
+12/10/2026 16:01:05,674,29,0.04,0.08,25,52
+12/10/2026 16:02:32,674,27,40,0.1,26,52`;
+
+    // Global State
+    let rawCsvText = INITIAL_CSV_DATA;
+    let parsedRecords = [];
+    let filteredRecords = [];
+    let activePreset = 'all';
+    let isLiveSynced = false;
+
+    // Chart Instances
+    let primaryChart = null;
+    let comfortChart = null;
+    let hourlyChart = null;
+
+    // =========================================================================
+    // 2. CSV / TSV PARSER & SMART DATA NORMALIZER
+    // =========================================================================
+    function extractSheetId(url) {
+      const match = url.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+      return match ? match[1] : '1qv35upCIvsROy7oBjZp5_8U2zPg0IEC7jp7mdFKZWkw';
+    }
+
+    function parseTimestamp(str) {
+      if (!str) return null;
+      const clean = str.replace(/^"|"$/g, '').trim();
+      // Match MM/DD/YYYY HH:mm:ss or YYYY-MM-DD HH:mm:ss
+      const mdy = clean.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+      if (mdy) {
+        const month = parseInt(mdy[1], 10) - 1;
+        const day = parseInt(mdy[2], 10);
+        const year = parseInt(mdy[3], 10);
+        const hour = parseInt(mdy[4], 10);
+        const min = parseInt(mdy[5], 10);
+        const sec = mdy[6] ? parseInt(mdy[6], 10) : 0;
+        const d = new Date(year, month, day, hour, min, sec);
+        if (!isNaN(d.getTime())) return d;
+      }
+      const fallback = new Date(clean);
+      return isNaN(fallback.getTime()) ? null : fallback;
+    }
+
+    function splitRow(line) {
+      // Support both Tab-separated (pasted from Google Sheets) and CSV with quotes
+      if (line.includes('\t')) {
+        return line.split('\t').map(s => s.trim());
+      }
+      const result = [];
+      let current = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          inQuotes = !inQuotes;
+        } else if (ch === ',' && !inQuotes) {
+          result.push(current.trim());
+          current = '';
+        } else {
+          current += ch;
+        }
+      }
+      result.push(current.trim());
+      return result;
+    }
+
+    function parseAirData(csvText, autoClean = true) {
+      const lines = csvText.split(/\r?\n/).filter(l => l.trim().length > 0);
+      if (lines.length < 2) return [];
+
+      const records = [];
+      // Skip header row (index 0)
+      for (let i = 1; i < lines.length; i++) {
+        const cols = splitRow(lines[i]);
+        if (cols.length < 3) continue;
+
+        const dt = parseTimestamp(cols[0]);
+        if (!dt) continue;
+
+        const parseNum = (v) => {
+          if (v === undefined || v === null || v === '') return null;
+          const n = parseFloat(String(v).replace(/^"|"$/g, ''));
+          return isNaN(n) ? null : n;
+        };
+
+        let co2 = parseNum(cols[1]);
+        let pm25 = parseNum(cols[2]);
+        let aqi = parseNum(cols[3]);
+        let tvoc = parseNum(cols[4]);
+        let temp = parseNum(cols[5]);
+        let hum = parseNum(cols[6]);
+
+        // Smart Normalization for early setup rows (2.6°C -> 26°C, TVOC 6 -> 0.06, AQI 0.04 -> null)
+        if (autoClean) {
+          if (temp !== null && temp > 0 && temp < 10) {
+            temp = Number((temp * 10).toFixed(1));
+          }
+          if (tvoc !== null && tvoc >= 1) {
+            tvoc = Number((tvoc / 100).toFixed(3));
+          }
+          if (aqi !== null && aqi < 1) {
+            aqi = null;
+          }
+        }
+
+        records.push({
+          timestamp: dt,
+          rawTimeStr: cols[0].replace(/^"|"$/g, ''),
+          co2,
+          pm25,
+          aqi,
+          tvoc,
+          temp,
+          hum
+        });
+      }
+
+      // Sort chronologically ascending
+      records.sort((a, b) => a.timestamp - b.timestamp);
+      return records;
+    }
+
+    // =========================================================================
+    // 3. LIVE GOOGLE SHEETS FETCH WITH CORS FALLBACK
+    // =========================================================================
+    async function syncFromGoogleSheets(silent = false) {
+      const spinner = document.getElementById('syncSpinner');
+      const statusDot = document.getElementById('syncStatusDot');
+      const statusText = document.getElementById('syncStatusText');
+      const sheetUrl = document.getElementById('sheetUrlInput').value.trim();
+      const sheetId = extractSheetId(sheetUrl);
+
+      spinner.classList.add('animate-spin');
+      statusText.textContent = 'กำลังดึงข้อมูลล่าสุดจาก Google Sheets...';
+
+      const endpoints = [
+        `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&t=${Date.now()}`,
+        `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv&t=${Date.now()}`
+      ];
+
+      let fetchedText = null;
+      for (const url of endpoints) {
+        try {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 6000);
+          const resp = await fetch(url, { signal: controller.signal });
+          clearTimeout(timeoutId);
+
+          if (resp.ok) {
+            const text = await resp.text();
+            // Ensure response is CSV and not Google login HTML page
+            if (text && !text.trim().startsWith('<!DOCTYPE') && !text.includes('<html') && text.includes(',')) {
+              fetchedText = text;
+              break;
+            }
+          }
+        } catch (err) {
+          // Continue to fallback endpoint
+        }
+      }
+
+      spinner.classList.remove('animate-spin');
+
+      if (fetchedText) {
+        rawCsvText = fetchedText;
+        isLiveSynced = true;
+        statusDot.className = 'inline-block w-2 h-2 rounded-full bg-emerald-500';
+        statusText.textContent = 'เชื่อมต่อ Google Sheets สดสำเร็จ (Live Sync)';
+        document.getElementById('lastUpdatedBadge').textContent = `• อัปเดตเมื่อ ${formatTimeOnly(new Date())}`;
+        document.getElementById('corsNoticeBanner').classList.add('hidden');
+        reloadDataAndPreserveDates();
+        if (!silent) showToast('ซิงก์ข้อมูลล่าสุดจาก Google Sheets สำเร็จแล้ว');
+      } else {
+        isLiveSynced = false;
+        statusDot.className = 'inline-block w-2 h-2 rounded-full bg-amber-400';
+        statusText.textContent = 'แสดงข้อมูลชุดตั้งต้น (รอเปิดแชร์ชีตเป็นสาธารณะ)';
+        document.getElementById('corsNoticeBanner').classList.remove('hidden');
+        reloadDataAndPreserveDates();
+        if (!silent) {
+          showToast('ยังไม่สามารถดึงสดได้ (โปรดตรวจสอบสิทธิ์ Share ของไฟล์ชีต หรือวาง CSV ในเมนูตั้งค่า)');
+        }
+      }
+    }
+
+    // =========================================================================
+    // 4. DATE & TIME FILTERING ENGINE
+    // =========================================================================
+    function toDateInputString(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function formatDisplayDateTime(d) {
+      const day = String(d.getDate()).padStart(2, '0');
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const year = d.getFullYear();
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      return `${day}/${month}/${year} ${hh}:${mm}`;
+    }
+
+    function formatTimeOnly(d) {
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      return `${hh}:${mm}`;
+    }
+
+    function reloadDataAndPreserveDates() {
+      const autoClean = document.getElementById('autoCleanToggle').checked;
+      parsedRecords = parseAirData(rawCsvText, autoClean);
+
+      if (parsedRecords.length > 0) {
+        const minDate = parsedRecords[0].timestamp;
+        const maxDate = parsedRecords[parsedRecords.length - 1].timestamp;
+        const startDateEl = document.getElementById('startDate');
+        const endDateEl = document.getElementById('endDate');
+
+        if (!startDateEl.value) startDateEl.value = toDateInputString(minDate);
+        if (!endDateEl.value || activePreset === 'all') endDateEl.value = toDateInputString(maxDate);
+      }
+
+      applyFilters();
+    }
+
+    function applyPreset(preset) {
+      activePreset = preset;
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.preset === preset);
+      });
+
+      if (parsedRecords.length === 0) return;
+      const latestDate = parsedRecords[parsedRecords.length - 1].timestamp;
+      const earliestDate = parsedRecords[0].timestamp;
+
+      const startDateEl = document.getElementById('startDate');
+      const endDateEl = document.getElementById('endDate');
+      const startTimeEl = document.getElementById('startTime');
+      const endTimeEl = document.getElementById('endTime');
+
+      if (preset === 'all') {
+        startDateEl.value = toDateInputString(earliestDate);
+        endDateEl.value = toDateInputString(latestDate);
+        startTimeEl.value = '00:00';
+        endTimeEl.value = '23:59';
+      } else if (preset === 'today') {
+        const todayStr = toDateInputString(latestDate);
+        startDateEl.value = todayStr;
+        endDateEl.value = todayStr;
+        startTimeEl.value = '00:00';
+        endTimeEl.value = '23:59';
+      } else if (preset === 'sleep') {
+        // Overnight sleep window 22:00 to 07:00 across selected dates
+        startTimeEl.value = '22:00';
+        endTimeEl.value = '07:00';
+      } else if (preset === 'daytime') {
+        startTimeEl.value = '07:00';
+        endTimeEl.value = '22:00';
+      } else if (preset === 'last24h') {
+        const past24 = new Date(latestDate.getTime() - 24 * 60 * 60 * 1000);
+        startDateEl.value = toDateInputString(past24);
+        endDateEl.value = toDateInputString(latestDate);
+        startTimeEl.value = '00:00';
+        endTimeEl.value = '23:59';
+      }
+
+      applyFilters();
+    }
+
+    function timeStrToMinutes(tStr) {
+      if (!tStr) return 0;
+      const [h, m] = tStr.split(':').map(Number);
+      return (h || 0) * 60 + (m || 0);
+    }
+
+    function applyFilters() {
+      const startDateVal = document.getElementById('startDate').value;
+      const endDateVal = document.getElementById('endDate').value;
+      const startMin = timeStrToMinutes(document.getElementById('startTime').value);
+      const endMin = timeStrToMinutes(document.getElementById('endTime').value);
+
+      let startBoundary = null;
+      let endBoundary = null;
+
+      if (startDateVal) {
+        const [y, m, d] = startDateVal.split('-').map(Number);
+        startBoundary = new Date(y, m - 1, d, 0, 0, 0);
+      }
+      if (endDateVal) {
+        const [y, m, d] = endDateVal.split('-').map(Number);
+        endBoundary = new Date(y, m - 1, d, 23, 59, 59);
+      }
+
+      filteredRecords = parsedRecords.filter(rec => {
+        if (startBoundary && rec.timestamp < startBoundary) return false;
+        if (endBoundary && rec.timestamp > endBoundary) return false;
+
+        const recMin = rec.timestamp.getHours() * 60 + rec.timestamp.getMinutes();
+        if (startMin <= endMin) {
+          // Normal same-day time window (e.g., 07:00 to 22:00)
+          if (recMin < startMin || recMin > endMin) return false;
+        } else {
+          // Overnight wrap-around window (e.g., 22:00 to 07:00)
+          if (recMin < startMin && recMin > endMin) return false;
+        }
+        return true;
+      });
+
+      updateDashboardUI();
+    }
+
+    // =========================================================================
+    // 5. KPI & INTELLIGENT RECOMMENDATION ENGINE
+    // =========================================================================
+    function calcStats(arr) {
+      const valid = arr.filter(v => v !== null && v !== undefined && !isNaN(v));
+      if (valid.length === 0) return { avg: null, min: null, max: null, first: null, last: null };
+      const sum = valid.reduce((a, b) => a + b, 0);
+      return {
+        avg: sum / valid.length,
+        min: Math.min(...valid),
+        max: Math.max(...valid),
+        first: valid[0],
+        last: valid[valid.length - 1]
+      };
+    }
+
+    function setBadge(elId, text, level) {
+      const el = document.getElementById(elId);
+      el.textContent = text;
+      const styles = {
+        good: 'bg-emerald-50 text-emerald-700',
+        moderate: 'bg-amber-50 text-amber-700',
+        poor: 'bg-rose-50 text-rose-700',
+        neutral: 'bg-slate-100 text-slate-600'
+      };
+      el.className = `px-2 py-0.5 rounded-full text-[11px] font-semibold ${styles[level] || styles.neutral}`;
+    }
+
+    function updateDashboardUI() {
+      // Update summary banner
+      const count = filteredRecords.length;
+      document.getElementById('filterSummaryText').textContent = `พบข้อมูลในช่วงที่เลือกทั้งหมด ${count} จุดวัด (จากทั้งหมด ${parsedRecords.length} รายการ)`;
+      document.getElementById('tableRowCount').textContent = count;
+
+      if (count > 0) {
+        const firstT = formatDisplayDateTime(filteredRecords[0].timestamp);
+        const lastT = formatDisplayDateTime(filteredRecords[count - 1].timestamp);
+        document.getElementById('timeSpanText').textContent = `ช่วงเวลา: ${firstT} — ${lastT}`;
+      } else {
+        document.getElementById('timeSpanText').textContent = 'ไม่พบข้อมูลในช่วงเวลาที่เลือก';
+      }
+
+      // Compute KPI stats
+      const co2Stats = calcStats(filteredRecords.map(r => r.co2));
+      const pm25Stats = calcStats(filteredRecords.map(r => r.pm25));
+      const aqiStats = calcStats(filteredRecords.map(r => r.aqi));
+      const tvocStats = calcStats(filteredRecords.map(r => r.tvoc));
+      const tempStats = calcStats(filteredRecords.map(r => r.temp));
+      const humStats = calcStats(filteredRecords.map(r => r.hum));
+
+      // Populate KPI Cards
+      renderMetricCard('co2', co2Stats, 0);
+      renderMetricCard('pm25', pm25Stats, 0);
+      renderMetricCard('aqi', aqiStats, 0);
+      renderMetricCard('tvoc', tvocStats, 2);
+      renderMetricCard('temp', tempStats, 1);
+      renderMetricCard('hum', humStats, 0);
+
+      // Evaluate Badges
+      if (co2Stats.avg !== null) {
+        if (co2Stats.max >= 1000) setBadge('badge-co2', 'ควรระบายอากาศ', 'poor');
+        else if (co2Stats.avg >= 800 || co2Stats.max >= 850) setBadge('badge-co2', 'เริ่มสะสม', 'moderate');
+        else setBadge('badge-co2', 'อากาศสดชื่น', 'good');
+      } else setBadge('badge-co2', 'ไม่มีข้อมูล', 'neutral');
+
+      if (pm25Stats.avg !== null) {
+        if (pm25Stats.avg > 37.5) setBadge('badge-pm25', 'เริ่มมีผลกระทบ', 'poor');
+        else if (pm25Stats.avg > 15) setBadge('badge-pm25', 'ปานกลาง', 'moderate');
+        else setBadge('badge-pm25', 'ดีมาก', 'good');
+      } else setBadge('badge-pm25', 'ไม่มีข้อมูล', 'neutral');
+
+      if (aqiStats.avg !== null) {
+        if (aqiStats.avg > 100) setBadge('badge-aqi', 'เริ่มมีผลกระทบ', 'poor');
+        else if (aqiStats.avg > 50) setBadge('badge-aqi', 'ปานกลาง', 'moderate');
+        else setBadge('badge-aqi', 'ดี', 'good');
+      } else setBadge('badge-aqi', 'ไม่มีข้อมูล', 'neutral');
+
+      if (tvocStats.avg !== null) {
+        if (tvocStats.avg >= 0.50) setBadge('badge-tvoc', 'สูงเกินเกณฑ์', 'poor');
+        else if (tvocStats.avg >= 0.30) setBadge('badge-tvoc', 'ปานกลาง', 'moderate');
+        else setBadge('badge-tvoc', 'ปลอดภัย', 'good');
+      } else setBadge('badge-tvoc', 'ไม่มีข้อมูล', 'neutral');
+
+      if (tempStats.avg !== null) {
+        if (tempStats.avg > 28 || tempStats.avg < 21) setBadge('badge-temp', 'นอกช่วงสบาย', 'moderate');
+        else setBadge('badge-temp', 'สบาย', 'good');
+      } else setBadge('badge-temp', 'ไม่มีข้อมูล', 'neutral');
+
+      if (humStats.avg !== null) {
+        if (humStats.avg > 65) setBadge('badge-hum', 'ชื้นสูง', 'moderate');
+        else if (humStats.avg < 40) setBadge('badge-hum', 'อากาศแห้ง', 'moderate');
+        else setBadge('badge-hum', 'เหมาะสม', 'good');
+      } else setBadge('badge-hum', 'ไม่มีข้อมูล', 'neutral');
+
+      // Generate Intelligent Recommendations
+      generateRecommendations({ co2Stats, pm25Stats, aqiStats, tvocStats, tempStats, humStats });
+
+      // Update Charts & Table
+      renderCharts();
+      renderDataTable();
+    }
+
+    function renderMetricCard(key, stats, decimals) {
+      const valEl = document.getElementById(`val-${key}`);
+      const minEl = document.getElementById(`min-${key}`);
+      const maxEl = document.getElementById(`max-${key}`);
+
+      if (stats.avg === null) {
+        valEl.textContent = '--';
+        minEl.textContent = '--';
+        maxEl.textContent = '--';
+      } else {
+        valEl.textContent = stats.avg.toFixed(decimals);
+        minEl.textContent = stats.min.toFixed(decimals);
+        maxEl.textContent = stats.max.toFixed(decimals);
+      }
+    }
+
+    function generateRecommendations({ co2Stats, pm25Stats, aqiStats, tvocStats, tempStats, humStats }) {
+      const container = document.getElementById('recommendationsContainer');
+      const overallPill = document.getElementById('overallScorePill');
+
+      if (filteredRecords.length === 0) {
+        container.innerHTML = `<div class="col-span-full text-center py-6 text-sm text-slate-500">กรุณาเลือกช่วงวันและเวลาที่มีข้อมูลเพื่อแสดงผลการวิเคราะห์</div>`;
+        overallPill.textContent = 'ไม่มีข้อมูลในช่วงที่เลือก';
+        overallPill.className = 'px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200';
+        return;
+      }
+
+      const cards = [];
+      let warningCount = 0;
+      let criticalCount = 0;
+
+      // 1. CO2 & Ventilation Analysis
+      if (co2Stats.avg !== null) {
+        const trendDiff = co2Stats.last - co2Stats.first;
+        const trendText = trendDiff > 30 ? `มีแนวโน้มเพิ่มขึ้น (+${Math.round(trendDiff)} ppm)` :
+                          trendDiff < -30 ? `มีแนวโน้มลดลง (${Math.round(trendDiff)} ppm)` : 'ค่อนข้างทรงตัว';
+
+        if (co2Stats.max >= 1000) {
+          criticalCount++;
+          cards.push({
+            iconColor: 'bg-rose-50 text-rose-600',
+            borderColor: 'border-rose-200',
+            title: `การระบายอากาศและ CO₂ (สูงสุด ${Math.round(co2Stats.max)} ppm — สูงเกินเกณฑ์)`,
+            desc: `ค่า CO₂ พุ่งสูงเกิน 1,000 ppm และ${trendText} ซึ่งอาจทำให้รู้สึกง่วงซึม อ่อนเพลีย หรือหลับไม่ลึก แนะนำให้เปิดแง้มประตู/หน้าต่างระบายอากาศ 10–15 นาที หรือเปิดพัดลมหมุนเวียนอากาศช่วยถ่ายเทออกซิเจน`
+          });
+        } else if (co2Stats.avg >= 800 || co2Stats.max >= 850) {
+          warningCount++;
+          cards.push({
+            iconColor: 'bg-amber-50 text-amber-600',
+            borderColor: 'border-amber-200',
+            title: `การระบายอากาศและ CO₂ (เฉลี่ย ${Math.round(co2Stats.avg)} ppm — เริ่มสะสม)`,
+            desc: `ระดับ CO₂ เริ่มสะสมตัวในห้องปิด (${trendText}) หากเป็นช่วงเวลานอนหลับ แนะนำให้เปิดโหมดระบายอากาศ (Fresh Air) หรือแง้มช่องลมเล็กน้อยเพื่อป้องกันไม่ให้ค่าทะลุ 1,000 ppm ช่วงเช้ามืด`
+          });
+        } else {
+          cards.push({
+            iconColor: 'bg-emerald-50 text-emerald-600',
+            borderColor: 'border-slate-200',
+            title: `การระบายอากาศและ CO₂ (เฉลี่ย ${Math.round(co2Stats.avg)} ppm — ดีเยี่ยม)`,
+            desc: `ปริมาณก๊าซ CO₂ อยู่ในเกณฑ์อากาศสดชื่น (< 800 ppm) และ${trendText} การหมุนเวียนอากาศภายในห้องเพียงพอ เหมาะสมสำหรับการทำงานและการนอนหลับลึก`
+          });
+        }
+      }
+
+      // 2. PM2.5 & Air Purifier Analysis
+      if (pm25Stats.avg !== null) {
+        if (pm25Stats.avg > 37.5) {
+          criticalCount++;
+          cards.push({
+            iconColor: 'bg-rose-50 text-rose-600',
+            borderColor: 'border-rose-200',
+            title: `ฝุ่นละออง PM2.5 (เฉลี่ย ${pm25Stats.avg.toFixed(1)} µg/m³ — เกินมาตรฐาน)`,
+            desc: `ฝุ่น PM2.5 อยู่ในระดับสูง (สูงสุด ${pm25Stats.max} µg/m³) แนะนำให้ปิดหน้าต่างให้สนิทและเร่งความเร็วพัดลมเครื่องฟอกอากาศเป็นระดับ High/Turbo เพื่อลดปริมาณฝุ่นในห้องโดยเร็ว`
+          });
+        } else if (pm25Stats.avg > 15) {
+          warningCount++;
+          cards.push({
+            iconColor: 'bg-amber-50 text-amber-600',
+            borderColor: 'border-amber-200',
+            title: `ฝุ่นละออง PM2.5 (เฉลี่ย ${pm25Stats.avg.toFixed(1)} µg/m³ — ระดับปานกลาง)`,
+            desc: `ค่าฝุ่นอยู่ระหว่าง 15–37 µg/m³ (ใกล้เคียงค่ามาตรฐานไทย แต่สูงกว่าเกณฑ์องค์การอนามัยโลก WHO ที่ 15 µg/m³) แนะนำให้เปิดเครื่องฟอกอากาศโหมด Auto/Medium ต่อเนื่องโดยเฉพาะช่วงนอน`
+          });
+        } else {
+          cards.push({
+            iconColor: 'bg-emerald-50 text-emerald-600',
+            borderColor: 'border-slate-200',
+            title: `ฝุ่นละออง PM2.5 (เฉลี่ย ${pm25Stats.avg.toFixed(1)} µg/m³ — สะอาดปลอดภัย)`,
+            desc: `ระดับฝุ่น PM2.5 ต่ำกว่า 15 µg/m³ อากาศภายในห้องสะอาดมาก สามารถเปิดเครื่องฟอกอากาศในโหมด Sleep/Silent เพื่อประหยัดไฟและลดเสียงรบกวนได้`
+          });
+        }
+      }
+
+      // 3. TVOC Chemical Analysis
+      if (tvocStats.avg !== null) {
+        if (tvocStats.avg >= 0.30) {
+          warningCount++;
+          cards.push({
+            iconColor: 'bg-amber-50 text-amber-600',
+            borderColor: 'border-amber-200',
+            title: `สารอินทรีย์ระเหย TVOC (เฉลี่ย ${tvocStats.avg.toFixed(2)} mg/m³ — ควรระบายออก)`,
+            desc: `พบการสะสมของสารระเหย (เช่น จากน้ำหอม สเปรย์ น้ำยาทำความสะอาด หรือเฟอร์นิเจอร์ใหม่) แนะนำให้เปิดระบายอากาศออกสู่ภายนอกหรือเปิดเครื่องฟอกอากาศที่มีไส้กรองคาร์บอน`
+          });
+        } else {
+          cards.push({
+            iconColor: 'bg-emerald-50 text-emerald-600',
+            borderColor: 'border-slate-200',
+            title: `สารอินทรีย์ระเหย TVOC (เฉลี่ย ${tvocStats.avg.toFixed(2)} mg/m³ — ปลอดภัย)`,
+            desc: `ระดับ TVOC ต่ำมาก (< 0.30 mg/m³) ไม่มีสารเคมีระเหยสะสมที่เป็นอันตรายต่อระบบทางเดินหายใจ`
+          });
+        }
+      }
+
+      // 4. Thermal & Humidity Comfort
+      if (tempStats.avg !== null && humStats.avg !== null) {
+        const tempIdeal = tempStats.avg >= 23 && tempStats.avg <= 26.5;
+        const humIdeal = humStats.avg >= 45 && humStats.avg <= 60;
+
+        if (tempIdeal && humIdeal) {
+          cards.push({
+            iconColor: 'bg-emerald-50 text-emerald-600',
+            borderColor: 'border-slate-200',
+            title: `สภาวะน่าสบาย (อุณหภูมิ ${tempStats.avg.toFixed(1)}°C • ความชื้น ${Math.round(humStats.avg)}%)`,
+            desc: `อุณหภูมิและความชื้นสัมพัทธ์อยู่ในเกณฑ์อุดมคติ (23–26.5°C และความชื้น 45–60%) ช่วยให้หายใจโล่ง ไม่ระคายเคืองคอ และลดโอกาสเกิดเชื้อราหรือไรฝุ่น`
+          });
+        } else {
+          warningCount++;
+          let advice = [];
+          if (tempStats.avg > 26.5) advice.push(`อุณหภูมิเฉลี่ยค่อนข้างอุ่น (${tempStats.avg.toFixed(1)}°C) แนะนำตั้งแอร์ที่ 25–26°C เพื่อการพักผ่อนที่ดีขึ้น`);
+          if (tempStats.avg < 23) advice.push(`อุณหภูมิค่อนข้างเย็น (${tempStats.avg.toFixed(1)}°C) ระวังอากาศเย็นเกินไปช่วงเช้ามืด`);
+          if (humStats.avg > 60) advice.push(`ความชื้นสูงกว่า 60% (${Math.round(humStats.avg)}%) แนะนำเปิดโหมด Dry ของแอร์เพื่อลดความอับชื้น`);
+          if (humStats.avg < 45) advice.push(`ความชื้นต่ำกว่า 45% (${Math.round(humStats.avg)}%) อากาศค่อนข้างแห้ง อาจทำให้คอแห้งได้`);
+
+          cards.push({
+            iconColor: 'bg-amber-50 text-amber-600',
+            borderColor: 'border-amber-200',
+            title: `สภาวะน่าสบาย (อุณหภูมิ ${tempStats.avg.toFixed(1)}°C • ความชื้น ${Math.round(humStats.avg)}%)`,
+            desc: advice.join(' • ')
+          });
+        }
+      }
+
+      // Update overall badge
+      if (criticalCount > 0) {
+        overallPill.textContent = 'คุณภาพอากาศโดยรวม: ควรปรับปรุงการระบายอากาศ';
+        overallPill.className = 'px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200';
+      } else if (warningCount > 0) {
+        overallPill.textContent = 'คุณภาพอากาศโดยรวม: ปานกลาง (มีข้อแนะนำเพิ่มเติม)';
+        overallPill.className = 'px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200';
+      } else {
+        overallPill.textContent = 'คุณภาพอากาศโดยรวม: ดีเยี่ยม';
+        overallPill.className = 'px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+      }
+
+      container.innerHTML = cards.map(c => `
+        <div class="p-4 rounded-xl border ${c.borderColor} bg-slate-50/50 flex items-start gap-3">
+          <div class="w-8 h-8 rounded-lg ${c.iconColor} flex items-center justify-center shrink-0 mt-0.5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+          </div>
+          <div>
+            <h4 class="text-xs sm:text-sm font-bold text-slate-900">${c.title}</h4>
+            <p class="text-xs text-slate-600 leading-relaxed mt-1">${c.desc}</p>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 6. CHART.JS VISUALIZATIONS
+    // =========================================================================
+    function renderCharts() {
+      const labels = filteredRecords.map(r => {
+        const d = r.timestamp;
+        const dd = String(d.getDate()).padStart(2, '0');
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const hh = String(d.getHours()).padStart(2, '0');
+        const min = String(d.getMinutes()).padStart(2, '0');
+        return `${dd}/${mm} ${hh}:${min}`;
+      });
+
+      const co2Data = filteredRecords.map(r => r.co2);
+      const pm25Data = filteredRecords.map(r => r.pm25);
+      const aqiData = filteredRecords.map(r => r.aqi);
+      const tempData = filteredRecords.map(r => r.temp);
+      const humData = filteredRecords.map(r => r.hum);
+      const tvocData = filteredRecords.map(r => r.tvoc);
+
+      // 1. Primary Trend Chart (CO2 vs PM2.5 & AQI)
+      const ctx1 = document.getElementById('primaryTrendChart').getContext('2d');
+      if (primaryChart) primaryChart.destroy();
+      primaryChart = new Chart(ctx1, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'CO₂ (ppm)',
+              data: co2Data,
+              borderColor: '#4f46e5',
+              backgroundColor: 'rgba(79, 70, 229, 0.08)',
+              borderWidth: 2.5,
+              tension: 0.3,
+              fill: true,
+              yAxisID: 'yCo2',
+              pointRadius: filteredRecords.length > 40 ? 1.5 : 3.5,
+              pointHoverRadius: 5
+            },
+            {
+              label: 'PM2.5 (µg/m³)',
+              data: pm25Data,
+              borderColor: '#f59e0b',
+              backgroundColor: '#f59e0b',
+              borderWidth: 2,
+              tension: 0.3,
+              fill: false,
+              yAxisID: 'yPm',
+              pointRadius: filteredRecords.length > 40 ? 1.5 : 3.5,
+              pointHoverRadius: 5
+            },
+            {
+              label: 'AQI',
+              data: aqiData,
+              borderColor: '#10b981',
+              backgroundColor: '#10b981',
+              borderWidth: 2,
+              borderDash: [4, 4],
+              tension: 0.3,
+              fill: false,
+              spanGaps: true,
+              yAxisID: 'yPm',
+              pointRadius: filteredRecords.length > 40 ? 2 : 4,
+              pointHoverRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: 'rgba(15, 23, 42, 0.92)',
+              padding: 10,
+              cornerRadius: 10
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { maxTicksLimit: 8, font: { size: 11 }, color: '#64748b' }
+            },
+            yCo2: {
+              type: 'linear',
+              position: 'left',
+              title: { display: true, text: 'CO₂ (ppm)', font: { size: 11 }, color: '#4f46e5' },
+              grid: { color: '#f1f5f9' },
+              ticks: { font: { size: 11 }, color: '#64748b' },
+              suggestedMin: 400,
+              suggestedMax: 1000
+            },
+            yPm: {
+              type: 'linear',
+              position: 'right',
+              title: { display: true, text: 'PM2.5 / AQI', font: { size: 11 }, color: '#d97706' },
+              grid: { drawOnChartArea: false },
+              ticks: { font: { size: 11 }, color: '#64748b' },
+              suggestedMin: 0,
+              suggestedMax: 60
+            }
+          }
+        }
+      });
+
+      // 2. Comfort & TVOC Chart
+      const ctx2 = document.getElementById('comfortTrendChart').getContext('2d');
+      if (comfortChart) comfortChart.destroy();
+      comfortChart = new Chart(ctx2, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'อุณหภูมิ (°C)',
+              data: tempData,
+              borderColor: '#f43f5e',
+              backgroundColor: '#f43f5e',
+              borderWidth: 2,
+              tension: 0.3,
+              yAxisID: 'yComfort',
+              pointRadius: filteredRecords.length > 40 ? 1.5 : 3.5
+            },
+            {
+              label: 'ความชื้น (%)',
+              data: humData,
+              borderColor: '#0ea5e9',
+              backgroundColor: '#0ea5e9',
+              borderWidth: 2,
+              tension: 0.3,
+              yAxisID: 'yComfort',
+              pointRadius: filteredRecords.length > 40 ? 1.5 : 3.5
+            },
+            {
+              label: 'TVOC (mg/m³)',
+              data: tvocData,
+              borderColor: '#9333ea',
+              backgroundColor: 'rgba(147, 51, 234, 0.08)',
+              borderWidth: 2,
+              tension: 0.3,
+              fill: true,
+              yAxisID: 'yTvoc',
+              pointRadius: filteredRecords.length > 40 ? 1.5 : 3.5
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: 'rgba(15, 23, 42, 0.92)',
+              padding: 10,
+              cornerRadius: 10
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { maxTicksLimit: 8, font: { size: 11 }, color: '#64748b' }
+            },
+            yComfort: {
+              type: 'linear',
+              position: 'left',
+              title: { display: true, text: '°C / %RH', font: { size: 11 }, color: '#0284c7' },
+              grid: { color: '#f1f5f9' },
+              ticks: { font: { size: 11 }, color: '#64748b' },
+              suggestedMin: 15,
+              suggestedMax: 75
+            },
+            yTvoc: {
+              type: 'linear',
+              position: 'right',
+              title: { display: true, text: 'TVOC (mg/m³)', font: { size: 11 }, color: '#9333ea' },
+              grid: { drawOnChartArea: false },
+              ticks: { font: { size: 11 }, color: '#64748b' },
+              suggestedMin: 0,
+              suggestedMax: 0.5
+            }
+          }
+        }
+      });
+
+      // 3. Hourly Profile Bar Chart (00:00 - 23:00)
+      const hourlyBuckets = Array.from({ length: 24 }, () => ({ co2Sum: 0, co2Count: 0, pmSum: 0, pmCount: 0 }));
+      filteredRecords.forEach(r => {
+        const h = r.timestamp.getHours();
+        if (r.co2 !== null) {
+          hourlyBuckets[h].co2Sum += r.co2;
+          hourlyBuckets[h].co2Count++;
+        }
+        if (r.pm25 !== null) {
+          hourlyBuckets[h].pmSum += r.pm25;
+          hourlyBuckets[h].pmCount++;
+        }
+      });
+
+      const hourLabels = Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, '0')}:00`);
+      const avgHourlyCo2 = hourlyBuckets.map(b => b.co2Count > 0 ? Math.round(b.co2Sum / b.co2Count) : null);
+      const avgHourlyPm = hourlyBuckets.map(b => b.pmCount > 0 ? Number((b.pmSum / b.pmCount).toFixed(1)) : null);
+
+      const ctx3 = document.getElementById('hourlyProfileChart').getContext('2d');
+      if (hourlyChart) hourlyChart.destroy();
+      hourlyChart = new Chart(ctx3, {
+        type: 'bar',
+        data: {
+          labels: hourLabels,
+          datasets: [
+            {
+              label: 'เฉลี่ย CO₂ (ppm)',
+              data: avgHourlyCo2,
+              backgroundColor: 'rgba(79, 70, 229, 0.75)',
+              borderRadius: 6,
+              yAxisID: 'yCo2'
+            },
+            {
+              label: 'เฉลี่ย PM2.5 (µg/m³)',
+              data: avgHourlyPm,
+              backgroundColor: 'rgba(245, 158, 11, 0.8)',
+              borderRadius: 6,
+              yAxisID: 'yPm'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } },
+            tooltip: {
+              backgroundColor: 'rgba(15, 23, 42, 0.92)',
+              padding: 10,
+              cornerRadius: 10
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { font: { size: 11 }, color: '#64748b' }
+            },
+            yCo2: {
+              type: 'linear',
+              position: 'left',
+              title: { display: true, text: 'CO₂ (ppm)', font: { size: 11 }, color: '#4f46e5' },
+              grid: { color: '#f1f5f9' },
+              suggestedMin: 0
+            },
+            yPm: {
+              type: 'linear',
+              position: 'right',
+              title: { display: true, text: 'PM2.5 (µg/m³)', font: { size: 11 }, color: '#d97706' },
+              grid: { drawOnChartArea: false },
+              suggestedMin: 0
+            }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 7. DATA TABLE & CSV EXPORT
+    // =========================================================================
+    function renderDataTable() {
+      const tbody = document.getElementById('dataTableBody');
+      if (filteredRecords.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">ไม่พบข้อมูลในช่วงเวลาที่เลือก</td></tr>`;
+        return;
+      }
+
+      // Show latest first
+      const reversed = [...filteredRecords].reverse();
+      tbody.innerHTML = reversed.map(r => `
+        <tr class="hover:bg-slate-50/80 transition">
+          <td class="py-2.5 px-4 font-mono text-xs text-slate-600 whitespace-nowrap">${formatDisplayDateTime(r.timestamp)}</td>
+          <td class="py-2.5 px-4 text-right font-mono font-medium ${r.co2 >= 1000 ? 'text-rose-600' : r.co2 >= 800 ? 'text-amber-600' : 'text-slate-800'}">${r.co2 ?? '-'}</td>
+          <td class="py-2.5 px-4 text-right font-mono font-medium ${r.pm25 > 37.5 ? 'text-rose-600' : 'text-slate-800'}">${r.pm25 ?? '-'}</td>
+          <td class="py-2.5 px-4 text-right font-mono text-slate-700">${r.aqi ?? '-'}</td>
+          <td class="py-2.5 px-4 text-right font-mono text-slate-700">${r.tvoc !== null ? r.tvoc.toFixed(2) : '-'}</td>
+          <td class="py-2.5 px-4 text-right font-mono text-slate-700">${r.temp !== null ? r.temp.toFixed(1) : '-'}</td>
+          <td class="py-2.5 px-4 text-right font-mono text-slate-700">${r.hum ?? '-'}</td>
+        </tr>
+      `).join('');
+    }
+
+    function exportFilteredCsv() {
+      if (filteredRecords.length === 0) {
+        showToast('ไม่มีข้อมูลสำหรับส่งออก');
+        return;
+      }
+      const header = 'Timestamp,CO2 (ppm),PM2.5 (ug/m3),AQI,TVOC (mg/m3),Temperature (C),Humidity (%)\n';
+      const rows = filteredRecords.map(r => [
+        formatDisplayDateTime(r.timestamp),
+        r.co2 ?? '',
+        r.pm25 ?? '',
+        r.aqi ?? '',
+        r.tvoc ?? '',
+        r.temp ?? '',
+        r.hum ?? ''
+      ].join(',')).join('\n');
+
+      const blob = new Blob(['\uFEFF' + header + rows], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Inkbird_Air_Filtered_${toDateInputString(new Date())}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('ดาวน์โหลดไฟล์ CSV เรียบร้อยแล้ว');
+    }
+
+    // =========================================================================
+    // 8. MODAL, TOAST & EVENT LISTENERS
+    // =========================================================================
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      document.getElementById('toastMessage').textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => box.classList.add('hidden'), 3800);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      // Initial render with built-in snapshot, then attempt live Google Sheets sync
+      reloadDataAndPreserveDates();
+      syncFromGoogleSheets(true);
+
+      // Sync button
+      document.getElementById('btnSyncNow').addEventListener('click', () => syncFromGoogleSheets(false));
+
+      // Presets
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+      });
+
+      // Filter buttons & Auto-clean toggle
+      document.getElementById('btnApplyFilter').addEventListener('click', () => {
+        activePreset = 'custom';
+        document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+        applyFilters();
+      });
+
+      document.getElementById('btnResetFilter').addEventListener('click', () => applyPreset('all'));
+      document.getElementById('autoCleanToggle').addEventListener('change', reloadDataAndPreserveDates);
+
+      // Notice Banner Dismiss
+      document.getElementById('btnDismissNotice').addEventListener('click', () => {
+        document.getElementById('corsNoticeBanner').classList.add('hidden');
+      });
+
+      // Table toggle & export
+      document.getElementById('btnToggleTable').addEventListener('click', (e) => {
+        const wrapper = document.getElementById('tableWrapper');
+        const isHidden = wrapper.classList.toggle('hidden');
+        e.target.textContent = isHidden ? 'แสดงตาราง' : 'ซ่อนตาราง';
+      });
+      document.getElementById('btnExportFilteredCsv').addEventListener('click', exportFilteredCsv);
+
+      // Modal Controls
+      const modal = document.getElementById('importModal');
+      document.getElementById('btnOpenImport').addEventListener('click', () => modal.classList.remove('hidden'));
+      document.getElementById('btnCloseModal').addEventListener('click', () => modal.classList.add('hidden'));
+      document.getElementById('btnCancelModal').addEventListener('click', () => modal.classList.add('hidden'));
+
+      document.getElementById('csvFileInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          document.getElementById('pasteCsvInput').value = ev.target.result;
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById('btnSaveAndSync').addEventListener('click', () => {
+        const pasted = document.getElementById('pasteCsvInput').value.trim();
+        modal.classList.add('hidden');
+        if (pasted) {
+          rawCsvText = pasted;
+          document.getElementById('syncStatusDot').className = 'inline-block w-2 h-2 rounded-full bg-indigo-500';
+          document.getElementById('syncStatusText').textContent = 'กำลังแสดงข้อมูลที่นำเข้าเอง (Manual Import)';
+          document.getElementById('corsNoticeBanner').classList.add('hidden');
+          // Reset dates to fit newly imported data
+          document.getElementById('startDate').value = '';
+          document.getElementById('endDate').value = '';
+          applyPreset('all');
+          showToast('อัปเดตกราฟจากข้อมูลที่นำเข้าเรียบร้อยแล้ว');
+        } else {
+          syncFromGoogleSheets(false);
+        }
+      });
+    });
+  </script>
+</body>
+</html>

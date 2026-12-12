@@ -101,7 +101,15 @@
 
       <!-- Compact Touch Buttons (min 44px height) -->
       <div class="flex items-center gap-1.5 shrink-0">
-        <button id="btnSync" type="button" aria-label="ซิงก์ข้อมูลล่าสุด" class="h-11 px-3.5 rounded-xl bg-slate-900 active:scale-95 text-white text-[13px] font-semibold flex items-center gap-1.5 shadow-xs transition">
+        <!-- Export Summary Image Button -->
+        <button id="btnExportImage" type="button" aria-label="ส่งออกรูปสรุปผล" class="h-11 px-3 rounded-xl bg-emerald-600 active:bg-emerald-700 active:scale-95 text-white text-[13px] font-semibold flex items-center gap-1.5 shadow-xs transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          <span>ส่งออกรูป</span>
+        </button>
+
+        <button id="btnSync" type="button" aria-label="ซิงก์ข้อมูลล่าสุด" class="h-11 px-3 rounded-xl bg-slate-900 active:scale-95 text-white text-[13px] font-semibold flex items-center gap-1.5 shadow-xs transition">
           <svg id="syncIcon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
           </svg>
@@ -286,6 +294,46 @@
         </button>
         <button id="btnModalSave" type="button" class="flex-1 h-11 rounded-xl bg-emerald-600 text-white text-[14px] font-semibold shadow-xs">
           บันทึกและอัปเดต
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export Summary & Air Analysis Image Modal (Save to Photos) -->
+  <div id="exportImageModal" class="fixed inset-0 z-50 hidden bg-slate-900/55 backdrop-blur-xs flex items-end sm:items-center justify-center">
+    <div class="bg-white w-full max-w-xl rounded-t-3xl sm:rounded-2xl p-5 pb-8 sm:pb-6 shadow-2xl space-y-3.5 max-h-[92vh] flex flex-col">
+      <div class="w-10 h-1 rounded-full bg-slate-200 mx-auto sm:hidden shrink-0"></div>
+      <div class="flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="text-[16px] font-bold text-slate-900">สรุปค่า กราฟ และวิเคราะห์ครบทั้ง 6 ค่า</h3>
+          <p class="text-[12px] text-slate-500">ภาพความละเอียดสูงสำหรับบันทึกลง Apple Photos</p>
+        </div>
+        <button id="btnCloseExportModal" type="button" class="w-9 h-9 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">✕</button>
+      </div>
+
+      <!-- Scrollable Preview Container -->
+      <div class="flex-1 overflow-y-auto rounded-2xl border border-slate-200 bg-slate-100/80 p-2.5 flex justify-center">
+        <img id="exportPreviewImg" alt="Inkbird Air Quality Summary Report" class="w-full h-auto rounded-xl shadow-sm" />
+      </div>
+
+      <p class="text-[11px] text-slate-500 text-center shrink-0">
+        💡 บน iPhone/iPad/Mac กดปุ่ม <strong>บันทึกลง Photos / แชร์</strong> แล้วเลือก <strong>Save Image / Add to Photos</strong>
+      </p>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center gap-2.5 pt-1 shrink-0">
+        <button id="btnDownloadPng" type="button" class="h-12 px-4 rounded-xl border border-slate-200 bg-white active:bg-slate-50 text-slate-700 text-[13px] font-semibold flex items-center justify-center gap-1.5">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.1">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span>โหลด .PNG</span>
+        </button>
+
+        <button id="btnShareToPhotos" type="button" class="flex-1 h-12 px-4 rounded-xl bg-emerald-600 active:bg-emerald-700 text-white text-[14px] font-semibold flex items-center justify-center gap-2 shadow-xs">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          <span>บันทึกลง Photos / แชร์</span>
         </button>
       </div>
     </div>
@@ -522,14 +570,16 @@
     // =========================================================================
     let rawCsv = FALLBACK_CSV;
     let lastGvizResponse = null;
-    let dataSourceMode = 'fallback'; // 'gviz' | 'manual' | 'fallback'
+    let dataSourceMode = 'fallback';
     let allRecords = [];
     let filteredRecords = [];
-    let activePreset = 'today'; // Default to "วันนี้" on every open
-    const expandedCards = new Set(); // Track which metric cards are expanded
-    const chartInstances = {}; // Track Chart.js instances per metric key
+    let activePreset = 'today';
+    const expandedCards = new Set();
+    const chartInstances = {};
     let jsonpTimeoutTimer = null;
     let isManualSyncRequest = false;
+    let latestExportBlob = null;
+    let latestExportFilename = 'Inkbird_Air_Summary.png';
 
     // =========================================================================
     // 4. PARSING & DATA SANITIZATION (SUPPORTS BOTH GVIZ JSONP & CSV)
@@ -545,7 +595,6 @@
 
       const clean = String(val).replace(/^"|"$/g, '').trim();
 
-      // 1. Google Visualization API format: Date(2026,11,10,15,29,27) -> Month is 0-indexed in gviz!
       const gvizMatch = clean.match(/^Date\(\s*(\d{4})\s*,\s*(\d{1,2})\s*,\s*(\d{1,2})(?:\s*,\s*(\d{1,2})\s*,\s*(\d{1,2})(?:\s*,\s*(\d{1,2}))?)?\s*\)/);
       if (gvizMatch) {
         const y = parseInt(gvizMatch[1], 10);
@@ -558,7 +607,6 @@
         if (!isNaN(dt.getTime())) return dt;
       }
 
-      // 2. Standard string format: MM/DD/YYYY HH:mm:ss or DD/MM/YYYY HH:mm:ss
       const m = clean.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
       if (m) {
         let p1 = parseInt(m[1], 10);
@@ -568,7 +616,6 @@
         const min = m[5] ? parseInt(m[5], 10) : 0;
         const sec = m[6] ? parseInt(m[6], 10) : 0;
 
-        // Google Sheets Apps Script in US locale outputs MM/DD/YYYY; if p1 > 12, it's DD/MM/YYYY
         let month, day;
         if (p1 > 12) {
           day = p1;
@@ -618,7 +665,6 @@
         if (!row || !Array.isArray(row.c) || row.c.length < 3) continue;
         const cells = row.c;
 
-        // Cell 0 is Timestamp: prefer formatted string `f` if valid, otherwise `v` (Date(Y,M,D,H,m,s))
         const tsCell = cells[0];
         if (!tsCell) continue;
         const dt = parseTimestamp(tsCell.v) || parseTimestamp(tsCell.f);
@@ -683,7 +729,7 @@
     }
 
     // =========================================================================
-    // 5. CORS-FREE JSONP GOOGLE SHEETS SYNC (WORKS ON file://, SAFARI, GITHUB)
+    // 5. CORS-FREE JSONP GOOGLE SHEETS SYNC
     // =========================================================================
     window.onGoogleSheetData = function(response) {
       clearTimeout(jsonpTimeoutTimer);
@@ -751,7 +797,6 @@
       syncIcon.classList.add('animate-spin');
       syncLabel.textContent = 'กำลังเชื่อมต่อ Google Sheets...';
 
-      // Remove any previous JSONP script tag
       const oldScript = document.getElementById('gviz-jsonp-script');
       if (oldScript) oldScript.remove();
 
@@ -887,7 +932,6 @@
         if (sMin <= eMin) {
           if (mins < sMin || mins > eMin) return false;
         } else {
-          // Overnight wrap (e.g., 22:00 to 07:00)
           if (mins < sMin && mins > eMin) return false;
         }
         return true;
@@ -1007,7 +1051,6 @@
     function renderMetricCards() {
       const stack = document.getElementById('metricsStack');
 
-      // Destroy existing charts before re-rendering DOM
       Object.keys(chartInstances).forEach(k => {
         if (chartInstances[k]) {
           chartInstances[k].destroy();
@@ -1029,7 +1072,6 @@
           <article class="ios-card overflow-hidden" data-card="${m.key}">
             <!-- Collapsed Summary View -->
             <div class="p-4 pb-3">
-              <!-- Top Row: Icon + Title + Status Badge -->
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5 min-w-0">
                   <div class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0" style="background-color: ${m.bgTint}; color: ${m.color};">
@@ -1047,7 +1089,6 @@
                 </span>
               </div>
 
-              <!-- Middle Row: Prominent Average Number + Compact Latest / Min / Max -->
               <div class="mt-3.5 flex items-end justify-between gap-2">
                 <div>
                   <span class="block text-[11px] font-medium text-slate-400">ค่าเฉลี่ยช่วงที่เลือก</span>
@@ -1057,7 +1098,6 @@
                   </div>
                 </div>
 
-                <!-- Secondary Mini Pills (Latest, Min, Max) -->
                 <div class="grid grid-cols-3 gap-1.5 text-right bg-slate-50 px-2.5 py-2 rounded-xl border border-slate-100">
                   <div class="px-1">
                     <span class="block text-[10px] text-slate-400">ล่าสุด</span>
@@ -1087,7 +1127,6 @@
                 </div>
               </div>
 
-              <!-- Actionable Advice Box -->
               <div class="p-3.5 rounded-xl border ${getAdviceBoxClasses(evalResult.tone)}">
                 <div class="flex items-start gap-2">
                   <span class="text-[14px] leading-none mt-0.5">💡</span>
@@ -1098,7 +1137,6 @@
               </div>
             </div>
 
-            <!-- Full-Width Tappable Expand/Collapse Footer Button -->
             <button type="button" data-toggle-metric="${m.key}" class="expand-btn w-full px-4 bg-slate-50/80 active:bg-slate-100 border-t border-slate-100 flex items-center justify-center gap-1.5 text-[13px] font-semibold text-slate-600 transition">
               <span>${isExpanded ? 'ย่อเก็บกราฟและคำแนะนำ' : 'ดูกราฟและคำแนะนำ'}</span>
               <span class="text-[11px]">${isExpanded ? '▴' : '▾'}</span>
@@ -1107,7 +1145,6 @@
         `;
       }).join('');
 
-      // Attach expand/collapse button handlers
       stack.querySelectorAll('[data-toggle-metric]').forEach(btn => {
         btn.addEventListener('click', () => {
           const key = btn.getAttribute('data-toggle-metric');
@@ -1120,7 +1157,6 @@
         });
       });
 
-      // Render Chart.js for all currently expanded cards
       METRICS_CONFIG.forEach(m => {
         if (expandedCards.has(m.key)) {
           buildSingleMetricChart(m);
@@ -1257,7 +1293,478 @@
     }
 
     // =========================================================================
-    // 9. TOAST & EVENT LISTENERS
+    // 9. UNIFIED 6-METRIC REPORT IMAGE GENERATOR (STATS + SCALED CHART + ADVICE)
+    // =========================================================================
+    function canvasRoundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function wrapCanvasText(ctx, text, maxWidth) {
+      const words = text.split(' ');
+      const lines = [];
+      let currentLine = '';
+
+      for (let i = 0; i < words.length; i++) {
+        const testLine = currentLine ? currentLine + ' ' + words[i] : words[i];
+        if (ctx.measureText(testLine).width <= maxWidth) {
+          currentLine = testLine;
+        } else {
+          if (currentLine) lines.push(currentLine);
+          if (ctx.measureText(words[i]).width > maxWidth) {
+            let chunk = '';
+            for (const ch of words[i]) {
+              if (ctx.measureText(chunk + ch).width > maxWidth) {
+                lines.push(chunk);
+                chunk = ch;
+              } else {
+                chunk += ch;
+              }
+            }
+            currentLine = chunk;
+          } else {
+            currentLine = words[i];
+          }
+        }
+      }
+      if (currentLine) lines.push(currentLine);
+      return lines;
+    }
+
+    function drawScaledMetricChart(ctx, x, y, w, h, records, metric) {
+      const validPoints = [];
+      records.forEach((r, idx) => {
+        const v = r[metric.key];
+        if (v !== null && v !== undefined && !isNaN(v)) {
+          validPoints.push({ idx, val: v, ts: r.timestamp });
+        }
+      });
+
+      const yAxisW = 66;
+      const xAxisH = 26;
+      const padTop = 12;
+      const padRight = 10;
+      const plotX = x + yAxisW;
+      const plotY = y + padTop;
+      const plotW = w - yAxisW - padRight;
+      const plotH = h - padTop - xAxisH;
+
+      // Chart plot background
+      canvasRoundRect(ctx, plotX, plotY, plotW, plotH, 12);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fill();
+
+      if (validPoints.length < 2) {
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '500 18px -apple-system, BlinkMacSystemFont, "Sarabun", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('ข้อมูลจุดวัดไม่เพียงพอสำหรับสร้างกราฟ', plotX + plotW / 2, plotY + plotH / 2 + 6);
+        ctx.textAlign = 'left';
+        return;
+      }
+
+      const rawVals = validPoints.map(p => p.val);
+      let minVal = Math.min(...rawVals, metric.threshold * 0.9);
+      let maxVal = Math.max(...rawVals, metric.threshold * 1.05);
+      if (maxVal === minVal) {
+        maxVal += 1;
+        minVal = Math.max(0, minVal - 1);
+      }
+      const padRange = (maxVal - minVal) * 0.08;
+      minVal = Math.max(0, minVal - padRange);
+      maxVal = maxVal + padRange;
+      const range = maxVal - minVal || 1;
+
+      const fmtY = (val) => val.toFixed(metric.decimals);
+      const getY = (val) => plotY + plotH - ((val - minVal) / range) * plotH;
+
+      // Horizontal grid lines (Max & Min) + Y-axis scale labels
+      ctx.save();
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1.5;
+
+      // Top grid (Max)
+      ctx.beginPath();
+      ctx.moveTo(plotX, plotY);
+      ctx.lineTo(plotX + plotW, plotY);
+      ctx.stroke();
+
+      // Bottom grid (Min)
+      ctx.beginPath();
+      ctx.moveTo(plotX, plotY + plotH);
+      ctx.lineTo(plotX + plotW, plotY + plotH);
+      ctx.stroke();
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = '600 16px "Inter", -apple-system, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(fmtY(maxVal), plotX - 8, plotY + 12);
+      ctx.fillText(fmtY(minVal), plotX - 8, plotY + plotH);
+
+      // Dashed threshold line + label
+      const thY = getY(metric.threshold);
+      if (thY >= plotY && thY <= plotY + plotH) {
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        ctx.moveTo(plotX, thY);
+        ctx.lineTo(plotX + plotW, thY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        if (Math.abs(thY - plotY) > 18 && Math.abs(thY - (plotY + plotH)) > 18) {
+          ctx.fillStyle = '#475569';
+          ctx.font = '700 15px "Inter", -apple-system, sans-serif';
+          ctx.fillText(fmtY(metric.threshold), plotX - 8, thY + 5);
+        }
+      }
+
+      // X-axis time scale labels (Start, Mid, End)
+      const firstTs = records[0].timestamp;
+      const midTs = records[Math.floor((records.length - 1) / 2)].timestamp;
+      const lastTs = records[records.length - 1].timestamp;
+      const multiDay = toDateStr(firstTs) !== toDateStr(lastTs);
+      const fmtX = (dt) => multiDay ? `${dt.getDate()}/${dt.getMonth()+1} ${formatTimeHM(dt)}` : formatTimeHM(dt);
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = '500 15px "Inter", -apple-system, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(fmtX(firstTs), plotX, plotY + plotH + 20);
+
+      if (records.length >= 4) {
+        ctx.textAlign = 'center';
+        ctx.fillText(fmtX(midTs), plotX + plotW / 2, plotY + plotH + 20);
+      }
+
+      ctx.textAlign = 'right';
+      ctx.fillText(fmtX(lastTs), plotX + plotW, plotY + plotH + 20);
+      ctx.textAlign = 'left';
+
+      // Map data points
+      const totalSpan = Math.max(1, records.length - 1);
+      const pts = validPoints.map(p => ({
+        px: plotX + (p.idx / totalSpan) * plotW,
+        py: getY(p.val)
+      }));
+
+      // Area fill under line
+      ctx.beginPath();
+      ctx.moveTo(pts[0].px, plotY + plotH);
+      pts.forEach(p => ctx.lineTo(p.px, p.py));
+      ctx.lineTo(pts[pts.length - 1].px, plotY + plotH);
+      ctx.closePath();
+      ctx.fillStyle = metric.color + '20';
+      ctx.fill();
+
+      // Data stroke line
+      ctx.beginPath();
+      pts.forEach((p, i) => {
+        if (i === 0) ctx.moveTo(p.px, p.py);
+        else ctx.lineTo(p.px, p.py);
+      });
+      ctx.strokeStyle = metric.color;
+      ctx.lineWidth = 3.5;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      // End dot highlight
+      const lastPt = pts[pts.length - 1];
+      ctx.fillStyle = metric.color;
+      ctx.beginPath();
+      ctx.arc(lastPt.px, lastPt.py, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function generateSummaryReportImage() {
+      if (filteredRecords.length === 0) {
+        showToast('ไม่มีข้อมูลในช่วงเวลาที่เลือกสำหรับสร้างรูปภาพ');
+        return;
+      }
+
+      const cardW = 1160;
+      const pad = 44;
+      const gap = 24;
+      const innerW = cardW - pad * 2;
+      const colW = (innerW - gap) / 2;
+
+      // Pre-measure advice text lines for all 6 cards so each row fits cleanly without clipping
+      const measureCanvas = document.createElement('canvas');
+      const mCtx = measureCanvas.getContext('2d');
+      mCtx.font = '400 19px -apple-system, BlinkMacSystemFont, "Sarabun", sans-serif';
+
+      const cardModels = METRICS_CONFIG.map(m => {
+        const stats = computeMetricStats(m.key);
+        const evalRes = m.evaluate(stats);
+        const adviceLines = wrapCanvasText(mCtx, `💡 ${evalRes.advice}`, colW - 68);
+        const adviceBoxH = 22 + adviceLines.length * 26 + 12;
+        const cardH = 336 + adviceBoxH + 22;
+        return { metric: m, stats, evalRes, adviceLines, adviceBoxH, cardH };
+      });
+
+      // Compute row heights (2 columns x 3 rows)
+      const rowHeights = [];
+      for (let r = 0; r < 3; r++) {
+        const leftH = cardModels[r * 2].cardH;
+        const rightH = cardModels[r * 2 + 1].cardH;
+        rowHeights.push(Math.max(leftH, rightH));
+      }
+
+      const headerTop = 36;
+      const headerH = 178;
+      const gridTop = headerTop + headerH + 24;
+      const totalGridH = rowHeights.reduce((a, b) => a + b, 0) + gap * 2;
+      const totalH = gridTop + totalGridH + 68;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = cardW;
+      canvas.height = totalH;
+      const ctx = canvas.getContext('2d');
+
+      // Canvas Background
+      ctx.fillStyle = '#f4f5f7';
+      ctx.fillRect(0, 0, cardW, totalH);
+
+      // Top Header Banner
+      canvasRoundRect(ctx, pad, headerTop, innerW, headerH, 26);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Brand Icon
+      canvasRoundRect(ctx, pad + 28, headerTop + 26, 62, 62, 16);
+      ctx.fillStyle = '#059669';
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 28px "Inter", -apple-system, sans-serif';
+      ctx.fillText('AQ', pad + 39, headerTop + 67);
+
+      // Title & Date Range
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '700 32px -apple-system, BlinkMacSystemFont, "Sarabun", sans-serif';
+      ctx.fillText('Inkbird Air Quality Complete Report', pad + 106, headerTop + 54);
+
+      const periodText = document.getElementById('periodSubtitle').textContent;
+      ctx.fillStyle = '#64748b';
+      ctx.font = '500 21px -apple-system, BlinkMacSystemFont, "Sarabun", sans-serif';
+      ctx.fillText(periodText, pad + 106, headerTop + 86);
+
+      // Overall Summary Bar inside Header
+      const overallHeadline = document.getElementById('overallHeadline').textContent;
+      const overallBadge = document.getElementById('overallBadge').textContent;
+      canvasRoundRect(ctx, pad + 28, headerTop + 108, innerW - 56, 46, 14);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fill();
+      ctx.fillStyle = '#1e293b';
+      ctx.font = '600 21px -apple-system, BlinkMacSystemFont, "Sarabun", sans-serif';
+      ctx.fillText(`สรุปภาพรวม: ${overallHeadline}`, pad + 44, headerTop + 138);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#059669';
+      ctx.font = '700 21px -apple-system, BlinkMacSystemFont, "Sarabun", sans-serif';
+      ctx.fillText(`[ ${overallBadge} ]`, pad + innerW - 44, headerTop + 138);
+      ctx.textAlign = 'left';
+
+      // Render 6 Unified Cards (Values + Scaled Chart + Individual Analysis)
+      let currentY = gridTop;
+      for (let r = 0; r < 3; r++) {
+        const rowH = rowHeights[r];
+        for (let c = 0; c < 2; c++) {
+          const item = cardModels[r * 2 + c];
+          const m = item.metric;
+          const s = item.stats;
+          const ev = item.evalRes;
+
+          const bx = pad + c * (colW + gap);
+          const by = currentY;
+
+          // Card Container
+          canvasRoundRect(ctx, bx, by, colW, rowH, 24);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          // 1. Card Header: Color Dot + Metric Title + Subtitle + Status Badge
+          ctx.fillStyle = m.color;
+          ctx.beginPath();
+          ctx.arc(bx + 30, by + 36, 8, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '700 25px -apple-system, BlinkMacSystemFont, "Sarabun", sans-serif';
+          ctx.fillText(m.title, bx + 46, by + 44);
+          const titleW = ctx.measureText(m.title).width;
+
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '500 18px -apple-system, BlinkMacSystemFont, "Sarabun", sans-serif';
+          ctx.fillText(m.subtitle, bx + 54 + titleW, by + 43);
+
+          const badgeBg = ev.tone === 'good' ? '#ecfdf5' : ev.tone === 'moderate' ? '#fffbeb' : ev.tone === 'poor' ? '#fff1f2' : '#f1f5f9';
+          const badgeFg = ev.tone === 'good' ? '#047857' : ev.tone === 'moderate' ? '#b45309' : ev.tone === 'poor' ? '#be123c' : '#64748b';
+          ctx.font = '700 18px -apple-system, BlinkMacSystemFont, "Sarabun", sans-serif';
+          const lblW = ctx.measureText(ev.label).width + 24;
+          canvasRoundRect(ctx, bx + colW - lblW - 22, by + 20, lblW, 32, 16);
+          ctx.fillStyle = badgeBg;
+          ctx.fill();
+          ctx.fillStyle = badgeFg;
+          ctx.textAlign = 'center';
+          ctx.fillText(ev.label, bx + colW - lblW / 2 - 22, by + 42);
+          ctx.textAlign = 'left';
+
+          // 2. Stats Row: Big Average + Compact Latest / Min / Max Box
+          const avgStr = s.avg !== null ? s.avg.toFixed(m.decimals) : '--';
+          const latestStr = s.latest !== null ? s.latest.toFixed(m.decimals) : '--';
+          const minStr = s.min !== null ? s.min.toFixed(m.decimals) : '--';
+          const maxStr = s.max !== null ? s.max.toFixed(m.decimals) : '--';
+
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '500 16px -apple-system, BlinkMacSystemFont, "Sarabun", sans-serif';
+          ctx.fillText('ค่าเฉลี่ย', bx + 24, by + 76);
+
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '700 40px "Inter", -apple-system, sans-serif';
+          ctx.fillText(avgStr, bx + 24, by + 114);
+          const avgNumW = ctx.measureText(avgStr).width;
+
+          ctx.fillStyle = '#64748b';
+          ctx.font = '600 18px -apple-system, BlinkMacSystemFont, "Sarabun", sans-serif';
+          ctx.fillText(m.unit, bx + 30 + avgNumW, by + 112);
+
+          // Mini Stats Pill (Latest / Min / Max)
+          const miniBoxW = 248;
+          const miniBoxX = bx + colW - miniBoxW - 22;
+          canvasRoundRect(ctx, miniBoxX, by + 64, miniBoxW, 56, 14);
+          ctx.fillStyle = '#f8fafc';
+          ctx.fill();
+          ctx.strokeStyle = '#f1f5f9';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          const subCols = [
+            { label: 'ล่าสุด', val: latestStr, bold: true },
+            { label: 'ต่ำสุด', val: minStr, bold: false },
+            { label: 'สูงสุด', val: maxStr, bold: false }
+          ];
+          subCols.forEach((sc, idx) => {
+            const cellCenter = miniBoxX + (miniBoxW / 3) * (idx + 0.5);
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '500 14px -apple-system, BlinkMacSystemFont, "Sarabun", sans-serif';
+            ctx.fillText(sc.label, cellCenter, by + 84);
+
+            ctx.fillStyle = sc.bold ? '#0f172a' : '#475569';
+            ctx.font = `${sc.bold ? '700' : '600'} 18px "Inter", -apple-system, sans-serif`;
+            ctx.fillText(sc.val, cellCenter, by + 108);
+          });
+          ctx.textAlign = 'left';
+
+          // 3. Scaled Chart Section (with Y-axis & X-axis labels + Threshold Legend)
+          ctx.fillStyle = '#64748b';
+          ctx.font = '500 15px -apple-system, BlinkMacSystemFont, "Sarabun", sans-serif';
+          ctx.fillText(`แนวโน้ม (${m.unit})`, bx + 24, by + 144);
+
+          ctx.textAlign = 'right';
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillText(`เส้นประ: ${m.thresholdLabel}`, bx + colW - 22, by + 144);
+          ctx.textAlign = 'left';
+
+          drawScaledMetricChart(ctx, bx + 18, by + 152, colW - 36, 166, filteredRecords, m);
+
+          // 4. Individual Analysis & Advice Box (Anchored neatly at bottom of card)
+          const adviceY = by + 330;
+          const actualAdviceH = rowH - 330 - 20;
+          const advBg = ev.tone === 'good' ? '#f0fdf4' : ev.tone === 'moderate' ? '#fffbeb' : ev.tone === 'poor' ? '#fff1f2' : '#f8fafc';
+          const advBorder = ev.tone === 'good' ? '#bbf7d0' : ev.tone === 'moderate' ? '#fde68a' : ev.tone === 'poor' ? '#fecdd3' : '#e2e8f0';
+          const advFg = ev.tone === 'good' ? '#064e3b' : ev.tone === 'moderate' ? '#78350f' : ev.tone === 'poor' ? '#881337' : '#334155';
+
+          canvasRoundRect(ctx, bx + 22, adviceY, colW - 44, actualAdviceH, 16);
+          ctx.fillStyle = advBg;
+          ctx.fill();
+          ctx.strokeStyle = advBorder;
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          ctx.fillStyle = advFg;
+          ctx.font = '400 19px -apple-system, BlinkMacSystemFont, "Sarabun", sans-serif';
+          item.adviceLines.forEach((line, lIdx) => {
+            ctx.fillText(line, bx + 36, adviceY + 30 + lIdx * 26);
+          });
+        }
+        currentY += rowH + gap;
+      }
+
+      // Footer Timestamp
+      const now = new Date();
+      const stamp = `สร้างรายงานเมื่อ ${formatThaiShortDate(now)} เวลา ${formatTimeHM(now)} น. • Inkbird IAQM-129-W`;
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '500 19px -apple-system, BlinkMacSystemFont, "Sarabun", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(stamp, cardW / 2, totalH - 26);
+      ctx.textAlign = 'left';
+
+      // Render to <img> and Blob
+      const dataUrl = canvas.toDataURL('image/png');
+      document.getElementById('exportPreviewImg').src = dataUrl;
+      latestExportFilename = `Inkbird_Air_Complete_${toDateStr(now)}.png`;
+
+      canvas.toBlob(blob => {
+        latestExportBlob = blob;
+        document.getElementById('exportImageModal').classList.remove('hidden');
+      }, 'image/png');
+    }
+
+    async function shareOrSaveToPhotos() {
+      if (!latestExportBlob) return;
+      const file = new File([latestExportBlob], latestExportFilename, { type: 'image/png' });
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: 'Inkbird Air Quality Report',
+            text: 'สรุปผล กราฟ และวิเคราะห์คุณภาพอากาศครบทั้ง 6 ค่า'
+          });
+          showToast('เปิดหน้าต่างบันทึกรูปภาพแล้ว');
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+
+      downloadReportPng();
+    }
+
+    function downloadReportPng() {
+      if (!latestExportBlob) return;
+      const url = URL.createObjectURL(latestExportBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = latestExportFilename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('ดาวน์โหลดรูปภาพ .PNG สำเร็จ');
+    }
+
+    // =========================================================================
+    // 10. TOAST & EVENT LISTENERS
     // =========================================================================
     function showToast(msg) {
       const t = document.getElementById('toast');
@@ -1268,25 +1775,25 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-      // Parse initial snapshot & default to "วันนี้"
       allRecords = parseRecords(rawCsv);
       applyTimePreset('today', true);
-
-      // Fetch live data from Google Sheets immediately
       fetchSheetData(true);
 
-      // Sync Button
+      document.getElementById('btnExportImage').addEventListener('click', generateSummaryReportImage);
+      document.getElementById('btnCloseExportModal').addEventListener('click', () => {
+        document.getElementById('exportImageModal').classList.add('hidden');
+      });
+      document.getElementById('btnShareToPhotos').addEventListener('click', shareOrSaveToPhotos);
+      document.getElementById('btnDownloadPng').addEventListener('click', downloadReportPng);
+
       document.getElementById('btnSync').addEventListener('click', () => fetchSheetData(false));
 
-      // Preset Pills
       document.querySelectorAll('.preset-pill').forEach(btn => {
         btn.addEventListener('click', () => applyTimePreset(btn.dataset.preset, false));
       });
 
-      // Custom Apply Button
       document.getElementById('btnApplyCustom').addEventListener('click', () => runFilterAndRender(false));
 
-      // Quick Jump to Yesterday or All Data (if today has no records yet)
       document.getElementById('btnFallbackYesterday').addEventListener('click', () => {
         applyTimePreset('yesterday', false);
       });
@@ -1295,12 +1802,10 @@
         applyTimePreset('all', false);
       });
 
-      // Dismiss Share Banner
       document.getElementById('btnCloseShareBanner').addEventListener('click', () => {
         document.getElementById('shareBanner').classList.add('hidden');
       });
 
-      // Toggle Raw Log Accordion
       document.getElementById('btnToggleRawLog').addEventListener('click', () => {
         const body = document.getElementById('rawLogBody');
         const chev = document.getElementById('rawToggleChevron');
@@ -1310,7 +1815,6 @@
 
       document.getElementById('btnExportCsv').addEventListener('click', exportFilteredCsv);
 
-      // Settings Bottom Sheet Modal
       const modal = document.getElementById('settingsModal');
       document.getElementById('btnSettings').addEventListener('click', () => modal.classList.remove('hidden'));
       document.getElementById('btnCloseModal').addEventListener('click', () => modal.classList.add('hidden'));

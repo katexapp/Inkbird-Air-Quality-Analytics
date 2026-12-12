@@ -834,6 +834,17 @@
       return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
     }
 
+    function getActivePresetLabel() {
+      const activeBtn = document.querySelector(`.preset-pill[data-preset="${activePreset}"]`);
+      const baseName = activeBtn ? activeBtn.textContent.trim() : 'ช่วงเวลาที่เลือก';
+      if (activePreset === 'custom') {
+        const sTime = document.getElementById('startTime').value || '00:00';
+        const eTime = document.getElementById('endTime').value || '23:59';
+        return `กำหนดเอง (${sTime}–${eTime} น.)`;
+      }
+      return baseName;
+    }
+
     function applyTimePreset(preset, isInitialLoad = false) {
       activePreset = preset;
       document.querySelectorAll('.preset-pill').forEach(btn => {
@@ -1523,7 +1534,7 @@
       }
 
       const headerTop = 36;
-      const headerH = 178;
+      const headerH = 190;
       const gridTop = headerTop + headerH + 24;
       const totalGridH = rowHeights.reduce((a, b) => a + b, 0) + gap * 2;
       const totalH = gridTop + totalGridH + 68;
@@ -1546,37 +1557,55 @@
       ctx.stroke();
 
       // Brand Icon
-      canvasRoundRect(ctx, pad + 28, headerTop + 26, 62, 62, 16);
+      canvasRoundRect(ctx, pad + 28, headerTop + 26, 64, 64, 16);
       ctx.fillStyle = '#059669';
       ctx.fill();
       ctx.fillStyle = '#ffffff';
       ctx.font = '700 28px "Inter", -apple-system, sans-serif';
-      ctx.fillText('AQ', pad + 39, headerTop + 67);
+      ctx.fillText('AQ', pad + 40, headerTop + 68);
 
-      // Title & Date Range
-      ctx.fillStyle = '#0f172a';
-      ctx.font = '700 32px -apple-system, BlinkMacSystemFont, "Sarabun", sans-serif';
-      ctx.fillText('Inkbird Air Quality Complete Report', pad + 106, headerTop + 54);
-
+      // Title & Preset + Exact Date/Time Range
+      const presetLabel = getActivePresetLabel();
       const periodText = document.getElementById('periodSubtitle').textContent;
-      ctx.fillStyle = '#64748b';
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '700 31px -apple-system, BlinkMacSystemFont, "Sarabun", sans-serif';
+      ctx.fillText('Inkbird Air Quality Report', pad + 108, headerTop + 53);
+
+      // Preset Pill Badge on top right of header
+      ctx.font = '700 19px -apple-system, BlinkMacSystemFont, "Sarabun", sans-serif';
+      const presetBadgeText = `ช่วงเวลา: ${presetLabel}`;
+      const presetBadgeW = ctx.measureText(presetBadgeText).width + 28;
+      canvasRoundRect(ctx, pad + innerW - presetBadgeW - 28, headerTop + 26, presetBadgeW, 36, 18);
+      ctx.fillStyle = '#ecfdf5';
+      ctx.fill();
+      ctx.strokeStyle = '#a7f3d0';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = '#047857';
+      ctx.textAlign = 'center';
+      ctx.fillText(presetBadgeText, pad + innerW - presetBadgeW / 2 - 28, headerTop + 50);
+      ctx.textAlign = 'left';
+
+      // Exact Date & Time Range Subtitle
+      ctx.fillStyle = '#475569';
       ctx.font = '500 21px -apple-system, BlinkMacSystemFont, "Sarabun", sans-serif';
-      ctx.fillText(periodText, pad + 106, headerTop + 86);
+      ctx.fillText(`📅 ${periodText}`, pad + 108, headerTop + 88);
 
       // Overall Summary Bar inside Header
       const overallHeadline = document.getElementById('overallHeadline').textContent;
       const overallBadge = document.getElementById('overallBadge').textContent;
-      canvasRoundRect(ctx, pad + 28, headerTop + 108, innerW - 56, 46, 14);
+      canvasRoundRect(ctx, pad + 28, headerTop + 114, innerW - 56, 50, 14);
       ctx.fillStyle = '#f8fafc';
       ctx.fill();
       ctx.fillStyle = '#1e293b';
       ctx.font = '600 21px -apple-system, BlinkMacSystemFont, "Sarabun", sans-serif';
-      ctx.fillText(`สรุปภาพรวม: ${overallHeadline}`, pad + 44, headerTop + 138);
+      ctx.fillText(`สรุปภาพรวม (${presetLabel}): ${overallHeadline}`, pad + 44, headerTop + 146);
 
       ctx.textAlign = 'right';
       ctx.fillStyle = '#059669';
       ctx.font = '700 21px -apple-system, BlinkMacSystemFont, "Sarabun", sans-serif';
-      ctx.fillText(`[ ${overallBadge} ]`, pad + innerW - 44, headerTop + 138);
+      ctx.fillText(`[ ${overallBadge} ]`, pad + innerW - 44, headerTop + 146);
       ctx.textAlign = 'left';
 
       // Render 6 Unified Cards (Values + Scaled Chart + Individual Analysis)
@@ -1738,7 +1767,7 @@
           await navigator.share({
             files: [file],
             title: 'Inkbird Air Quality Report',
-            text: 'สรุปผล กราฟ และวิเคราะห์คุณภาพอากาศครบทั้ง 6 ค่า'
+            text: `สรุปผลและวิเคราะห์คุณภาพอากาศ (${getActivePresetLabel()})`
           });
           showToast('เปิดหน้าต่างบันทึกรูปภาพแล้ว');
           return;
